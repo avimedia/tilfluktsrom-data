@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-01T22:05:46Z",
+  "generated": "2026-12-01T22:55:31Z",
   "countries": {
     "norway": {
       "file": "norway_shelters.json",
@@ -39,10 +39,10 @@
     },
     "poland": {
       "file": "poland_shelters.json",
-      "sha256": "ec4a6b74bfe6c2d45b59fa20ea56a22a029cf65725bcefc7c00e67c5390d964e",
+      "sha256": "2fb1a7acee2843f95fa64ab604c76565338ca06705864c26fd20aa9840c8d864",
       "bytes": 22632473,
       "count": 81950,
-      "latestExtractDate": "2026-11-10"
+      "latestExtractDate": "2026-11-30"
     }
   }
 }
