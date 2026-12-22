@@ -6,6 +6,10 @@ The iOS app reads the manifest to skip downloading files that haven't changed
 latestExtractDate). The app works without the manifest, so a missing or stale
 manifest only costs an extra download, never a missed update.
 
+A country's file is replaced only when its shelters change (see publish.py), so
+latestExtractDate can stay the same for months. "lastChecked" (optional) is the day the
+source was last fetched and found to match the published file.
+
 Dates are compared on their first 10 characters (YYYY-MM-DD) because Norway's
 source uses "YYYY-MM-DDTHH:MM:SS" while the other countries use "YYYY-MM-DD".
 """
@@ -16,7 +20,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent / "docs"
+STATUS = Path(__file__).resolve().parent / "status"
 COUNTRIES = ["norway", "sweden", "denmark", "estonia", "lithuania", "poland"]
+
+
+def last_checked(country: str):
+    try:
+        return json.loads((STATUS / f"{country}.json").read_text(encoding="utf-8")).get("lastChecked")
+    except (OSError, ValueError):
+        return None
 
 
 def describe(path: Path) -> dict:
@@ -47,6 +59,9 @@ def main() -> None:
             continue
         countries[country] = describe(path)
         entry = countries[country]
+        checked = last_checked(country)
+        if checked:
+            entry["lastChecked"] = checked
         print(f"{country}: {entry['count']} shelters, latest {entry['latestExtractDate']}")
 
     manifest = {

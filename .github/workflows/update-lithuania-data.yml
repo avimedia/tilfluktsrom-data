@@ -60,15 +60,14 @@ jobs:
 
       - name: Move lithuania_shelters.json to docs (for GitHub Pages)
         run: |
-          mkdir -p docs
-          mv lithuania_shelters.json docs/lithuania_shelters.json
+          python3 publish.py lithuania lithuania_shelters.json
 
       - name: Commit and push changes
         run: |
           git config user.name "Shelter Bot"
           git config user.email "actions@github.com"
           # Only the published file; the downloaded .gdb/.zip are inputs, not data to keep.
-          git add docs/lithuania_shelters.json
+          git add docs/lithuania_shelters.json status/lithuania.json
           if git diff --staged --quiet; then
             echo "No changes"
             exit 0

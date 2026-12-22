@@ -58,14 +58,13 @@ jobs:
 
       - name: Publish to docs/
         run: |
-          mkdir -p docs
-          mv denmark_shelters.json docs/denmark_shelters.json
+          python3 publish.py denmark denmark_shelters.json
 
       - name: Commit and push changes
         run: |
           git config user.name "Shelter Bot"
           git config user.email "actions@github.com"
-          git add docs/denmark_shelters.json
+          git add docs/denmark_shelters.json status/denmark.json
           if git diff --staged --quiet; then
             echo "No changes"
             exit 0

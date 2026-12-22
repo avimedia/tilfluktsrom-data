@@ -4,7 +4,9 @@ This repository contains scripts and data for shelter locations in Norway, Swede
 
 ## Data Files
 
-The shelter data is available via GitHub Pages as `https://avimedia.github.io/tilfluktsrom-data/<country>_shelters.json`, where `<country>` is `norway`, `sweden`, `denmark`, `estonia`, `lithuania` or `poland`. `manifest.json` lists the sha256, count and latest extraction date of each file.
+The shelter data is available via GitHub Pages as `https://avimedia.github.io/tilfluktsrom-data/<country>_shelters.json`, where `<country>` is `norway`, `sweden`, `denmark`, `estonia`, `lithuania` or `poland`. `manifest.json` lists the sha256, count and latest extraction date of each file, and the day its source was last checked (`lastChecked`).
+
+`publish.py` replaces a country's file only when the shelters change (position, capacity, address, town or availability), so the apps don't download a file where only dates or ids differ. `status/<country>.json` records each successful check.
 
 ## Automated Updates
 
@@ -15,7 +17,7 @@ The shelter data is available via GitHub Pages as `https://avimedia.github.io/ti
 | 🇩🇰 Denmark | Datafordeler BBR v2 + DAR v2 GraphQL | Weekly |
 | 🇪🇪 Estonia | Päästeamet open data (WFS) | Weekly |
 | 🇱🇹 Lithuania | PAGD via Geoportal.lt | Manual |
-| 🇵🇱 Poland | dane.gov.pl dataset 28058 (PSP/MSWiA, CC BY 4.0) via the portal API | Weekly (Tuesdays) |
+| 🇵🇱 Poland | dane.gov.pl dataset 28058 (PSP/MSWiA, CC BY 4.0) via the portal API | Weekly (Tuesdays, retried Wednesday and Thursday) |
 
 Every push to `docs/` redeploys GitHub Pages, and each deployment counts against the account's Actions storage, so new sources should update weekly at most and write compact JSON (as `fetch_poland_shelters.py` does).
 

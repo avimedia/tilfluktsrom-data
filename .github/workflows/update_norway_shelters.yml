@@ -15,6 +15,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0   # full history, so the rebase before pushing can find a common ancestor
 
       - name: Set up Python
         uses: actions/setup-python@v4
@@ -29,12 +30,14 @@ jobs:
         run: |
           echo "Starting data generation from GeoNorge..."
           python3 fetch_norway_shelters.py
+          python3 publish.py norway
           echo "Data generation completed"
 
       - name: Check for changes
         id: check_changes
         run: |
-          if git diff --quiet docs/norway_shelters.json; then
+          git add docs/norway_shelters.json status/norway.json
+          if git diff --staged --quiet; then
             echo "changed=false" >> $GITHUB_OUTPUT
             echo "No changes detected in shelter data"
           else
@@ -56,9 +59,9 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "GitHub Actions Bot"
-          git add docs/norway_shelters.json
           git commit -m "Auto-update Norwegian shelter data - $(date +%Y-%m-%d)"
-          git push
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
 
       - name: No changes message
         if: steps.check_changes.outputs.changed == 'false'

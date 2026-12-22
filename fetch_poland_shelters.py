@@ -18,6 +18,7 @@ on request, set hours) is kept for the app. The object type is the same for ever
 """
 
 import json
+import os
 import sys
 import time
 
@@ -30,6 +31,9 @@ HEADERS = {"Accept": "application/vnd.api+json; api-version=1.4"}
 PAGE_SIZE = 100          # the API rejects larger pages
 QUERY_WINDOW = 10_000    # the API fails beyond this many rows per query
 OUTPUT_PATH = "poland_shelters.json"
+# Finished voivodeships, so a run that fails or times out is resumed by the next one.
+PARTIAL_PATH = "partial_poland_shelters.json"
+STATUS_PATH = "status/poland.json"
 # Refuse to publish if far fewer points than usual come back (~82,000 in October 2026).
 MIN_EXPECTED_SHELTERS = 40_000
 
@@ -50,16 +54,17 @@ UNKNOWN_MUNICIPALITY = "Nieznana"
 PLACEHOLDER_POSITION = (52.21593, 19.13442)
 
 
-def get(path: str, params: dict = None, attempts: int = 5) -> dict:
+def get(path: str, params: dict = None, attempts: int = 8) -> dict:
     for attempt in range(attempts):
         try:
             response = requests.get(f"{API}{path}", params=params, headers=HEADERS, timeout=90)
-            if response.status_code < 500:
+            if response.status_code < 500 and response.status_code != 429:
                 response.raise_for_status()
                 return response.json()
         except (requests.ConnectionError, requests.Timeout):
             pass
-        time.sleep(5 * (attempt + 1))
+        if attempt < attempts - 1:
+            time.sleep(min(5 * 2 ** attempt, 120))   # the portal is sometimes down for several minutes
     raise RuntimeError(f"{path} kept failing")
 
 
@@ -183,19 +188,74 @@ def refetch_rows_without_position(rows: dict, attempts: int = 3) -> None:
     print(f"  {len(missing) - still_missing} recovered, {still_missing} still without a position", flush=True)
 
 
+def load_partial(date: str) -> dict:
+    """Voivodeships already fetched from this version of the source, by name."""
+    try:
+        with open(PARTIAL_PATH, encoding="utf-8") as f:
+            partial = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if partial.get("sourceDate") != date:
+        print("Ignoring progress from another version of the source", flush=True)
+        clear_partial()
+        return {}
+    return partial["voivodeships"]
+
+
+def save_partial(date: str, voivodeships: dict) -> None:
+    with open(PARTIAL_PATH, "w", encoding="utf-8") as f:
+        json.dump({"sourceDate": date, "voivodeships": voivodeships}, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def clear_partial() -> None:
+    if os.path.exists(PARTIAL_PATH):
+        os.remove(PARTIAL_PATH)
+
+
+def already_published(date: str) -> bool:
+    try:
+        with open(STATUS_PATH, encoding="utf-8") as f:
+            return bool(date) and json.load(f).get("sourceDate") == date
+    except (OSError, ValueError):
+        return False
+
+
+def set_output(name: str, text: str) -> None:
+    """Passes a value to later workflow steps; does nothing outside GitHub Actions."""
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"{name}={text}\n")
+
+
 def main() -> int:
+    start = time.time()
+    deadline_minutes = float(os.environ.get("FETCH_DEADLINE_MINUTES", "0"))
     dataset = get(f"/datasets/{DATASET_ID}")["data"]["attributes"]
     date = str(dataset.get("modified") or "")[:10]
+    set_output("source_date", date)
+    if os.environ.get("SKIP_IF_PUBLISHED") == "1" and already_published(date):
+        print(f"Dataset updated {date} is already published; nothing to do")
+        clear_partial()
+        return 0
     total = get(f"/resources/{RESOURCE_ID}/data", {"per_page": 1})["meta"]["count"]
     print(f"Dataset updated {date}, {total} rows", flush=True)
 
-    rows = {}
+    done = load_partial(date)
     for voivodeship in VOIVODESHIPS:
+        if voivodeship in done:
+            print(f"  {voivodeship}: {len(done[voivodeship])} (from the previous run)", flush=True)
+            continue
+        if deadline_minutes and time.time() - start > deadline_minutes * 60:
+            print(f"⏱ Time limit reached after {len(done)} voivodeships; progress saved for the next run")
+            return 1
         found = fetch_voivodeship(voivodeship)
-        print(f"  {voivodeship}: {len(found)}", flush=True)
-        rows.update(found)
+        print(f"  {voivodeship}: {len(found)} ({(time.time() - start) / 60:.0f} min)", flush=True)
+        done[voivodeship] = found
+        save_partial(date, done)
 
+    rows = {identifier: row for found in done.values() for identifier, row in found.items()}
     if len(rows) != total:
+        clear_partial()   # the saved rows can't be trusted, so the next run starts over
         print(f"❌ Got {len(rows)} rows but the dataset has {total}; not publishing.")
         return 1
     refetch_rows_without_position(rows)
@@ -211,6 +271,7 @@ def main() -> int:
         # against the account's Actions storage.
         json.dump({"type": "FeatureCollection", "name": "Punkty schronienia w Polsce", "features": features},
                   f, ensure_ascii=False, separators=(",", ":"))
+    clear_partial()
     print(f"✓ Saved {len(features)} points to {OUTPUT_PATH}")
     return 0
 
