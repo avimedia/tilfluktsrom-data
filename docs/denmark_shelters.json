@@ -24541,24 +24541,6 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          12.636567250474759,
-          55.646896894097
-        ]
-      },
-      "properties": {
-        "romnr": 535044,
-        "plasser": 36,
-        "adresse": "Jorisvej 11, 2300 København S",
-        "adresse_avstand": null,
-        "sted": "København S",
-        "datauttaksdato": "2026-12-22"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
           12.547371943368944,
           55.68714640848951
         ]
@@ -122559,24 +122541,6 @@
         "romnr": 11145,
         "plasser": 64,
         "adresse": "Hvedemarken 2, 3520 Farum",
-        "adresse_avstand": null,
-        "sted": "Farum",
-        "datauttaksdato": "2026-12-22"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.374687919678335,
-          55.81751818352609
-        ]
-      },
-      "properties": {
-        "romnr": 716524,
-        "plasser": 40,
-        "adresse": "Hvedemarken 16, 3520 Farum",
         "adresse_avstand": null,
         "sted": "Farum",
         "datauttaksdato": "2026-12-22"
