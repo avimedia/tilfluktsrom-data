@@ -8,6 +8,8 @@ The shelter data is available via GitHub Pages as `https://avimedia.github.io/ti
 
 `publish.py` replaces a country's file only when the shelters change (position, capacity, address, town or availability), so the apps don't download a file where only dates or ids differ. `status/<country>.json` records each successful check.
 
+`health_check.yml` checks the published files every day (reachable, matching the manifest, source checked recently) and opens an issue when something is wrong.
+
 ## Automated Updates
 
 | Country | Source | Workflow schedule |

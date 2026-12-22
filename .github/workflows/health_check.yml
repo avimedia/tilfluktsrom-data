@@ -1,0 +1,54 @@
+name: Data health check
+
+# Daily check of the published data (health_check.py). A problem fails this run and opens an
+# issue, which is updated while the problem lasts and closed when everything is fine again.
+
+on:
+  schedule:
+    - cron: '30 15 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: health-check
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Shelter data needs attention
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the published data
+        id: check
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 health_check.py | tee report.md
+          [ -s report.md ]
+
+      - name: Open, update or close the issue
+        env:
+          OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          number=$(gh issue list --state open --limit 100 --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ "$OUTCOME" = success ]; then
+            [ -z "$number" ] || gh issue close "$number" --comment "All countries are fine again."
+            exit 0
+          fi
+          [ -s report.md ] || echo "- The health check itself failed." > report.md
+          printf '\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> report.md
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file report.md
+          else
+            gh issue create --title "$TITLE" --body-file report.md --assignee "$GITHUB_REPOSITORY_OWNER"
+          fi
+          exit 1
