@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-25T09:54:14Z",
+  "generated": "2026-12-26T09:26:40Z",
   "countries": {
     "norway": {
       "file": "norway_shelters.json",
@@ -16,7 +16,7 @@
       "bytes": 13931164,
       "count": 63314,
       "latestExtractDate": "2026-12-24",
-      "lastChecked": "2026-12-25"
+      "lastChecked": "2026-12-26"
     },
     "denmark": {
       "file": "denmark_shelters.json",
