@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-28T10:51:45Z",
+  "generated": "2026-12-29T10:26:23Z",
   "countries": {
     "norway": {
       "file": "norway_shelters.json",
@@ -12,11 +12,11 @@
     },
     "sweden": {
       "file": "sweden_shelters.json",
-      "sha256": "cc4cff5e37cd7c2f7ad82b3a285909827fd405933822053d0803a2f1881fee35",
-      "bytes": 13931164,
+      "sha256": "a0dce9706a5ea4415dc39cc9e1a0b5acbfefaeeefafbca90baa7a1e72a1d8cff",
+      "bytes": 13931166,
       "count": 63314,
-      "latestExtractDate": "2026-12-24",
-      "lastChecked": "2026-12-28"
+      "latestExtractDate": "2026-12-29",
+      "lastChecked": "2026-12-29"
     },
     "denmark": {
       "file": "denmark_shelters.json",
